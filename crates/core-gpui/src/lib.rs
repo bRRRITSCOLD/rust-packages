@@ -18,11 +18,13 @@
 //! # fn run(app: Application) {
 //! app.run(|cx: &mut App| {
 //!     brrritscold_core_gpui::init(cx);
-//!     cx.open_window(WindowOptions::default(), |window, cx| {
+//!     // GPUI opens it later; dropping the task before then cancels it.
+//!     let opening = cx.open_window(WindowOptions::default(), |window, cx| {
 //!         let workspace = cx.new(|_| Workspace);
 //!         cx.new(|cx| brrritscold_core_gpui::Root::new(workspace, window, cx))
-//!     })
-//!     .unwrap();
+//!     });
+//!     cx.spawn(async move |_| opening.await.expect("the window opens"))
+//!         .detach();
 //! });
 //! # }
 //! ```
