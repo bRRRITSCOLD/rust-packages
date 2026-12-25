@@ -5,7 +5,7 @@ resolver = "3"
 [workspace.package]
 version = "0.2.2"
 edition = "2024"
-rust-version = "1.99.1"
+rust-version = "1.101.0"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/bRRRITSCOLD/rust-packages"
 publish = false
@@ -18,17 +18,16 @@ brrritscold-core-gpui-tokens = { path = "crates/core-gpui-tokens" }
 # The GPUI pin: the gpui-kit version (`gpui-base`). Every gpui-pre* line below is
 # derived from gpui-base's own `=` requirements and is never chosen on its own.
 # `cargo xtask gpui update` rewrites this block.
-gpui-base = "=0.11.0"
-gpui = { package = "gpui-pre", version = "=0.3.14" }
-gpui-macros = { package = "gpui-pre-macros", version = "=0.3.14" }
-gpui-platform = { package = "gpui-pre-platform", version = "=0.3.14" }
-gpui-reqwest-client = { package = "gpui-pre-reqwest-client", version = "=0.3.14" }
-gpui-sum-tree = { package = "gpui-pre-sum-tree", version = "=0.3.14" }
+gpui-base = "=0.13.0"
+gpui = { package = "gpui-pre", version = "=0.3.16" }
+gpui-macros = { package = "gpui-pre-macros", version = "=0.3.16" }
+gpui-platform = { package = "gpui-pre-platform", version = "=0.3.16" }
+gpui-reqwest-client = { package = "gpui-pre-reqwest-client", version = "=0.3.16" }
+gpui-sum-tree = { package = "gpui-pre-sum-tree", version = "=0.3.16" }
 
 anyhow = "1"
 # Calendar dates: the version gpui-base already pulls in, named by core-gpui's public API.
 jiff = { version = "1.0", default-features = false }
-thiserror = "2"
 # Variant enums: `EnumIter` for the gallery registry, kebab-case strings = Penpot values.
 strum = { version = "0.28", features = ["derive"] }
 
@@ -46,6 +45,10 @@ ureq = { version = "3.5.1", features = ["json"] }
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"
+
+[workspace.lints.cargo]
+# The GPUI pin block names every gpui-pre crate an app copies, whether this repo uses it or not.
+unused_workspace_dependencies = "allow"
 
 [workspace.lints.clippy]
 dbg_macro = "warn"

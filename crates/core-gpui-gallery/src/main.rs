@@ -34,7 +34,7 @@ fn open_window() {
     gpui_platform::application().run(|cx: &mut App| {
         brrritscold_core_gpui::init(cx);
         let bounds = Bounds::centered(None, size(px(1200.), px(800.)), cx);
-        cx.open_window(
+        let opening = cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 ..Default::default()
@@ -43,9 +43,12 @@ fn open_window() {
                 let gallery = cx.new(|_| Gallery::new());
                 cx.new(|cx| Root::new(gallery, window, cx))
             },
-        )
-        .expect("the gallery window opens");
+        );
         cx.on_window_closed(|cx, _| cx.quit()).detach();
-        cx.activate(true);
+        cx.spawn(async move |cx| {
+            opening.await.expect("the gallery window opens");
+            cx.update(|cx| cx.activate(true));
+        })
+        .detach();
     });
 }
