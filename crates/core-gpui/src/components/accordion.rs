@@ -24,6 +24,7 @@ use gpui::{
 };
 use gpui_base::StyledExt as _;
 
+use crate::focus_visible::{self, FocusVisible as _};
 use crate::icons::{Icon, IconName};
 use crate::theme::ActiveTheme as _;
 
@@ -311,6 +312,7 @@ impl AccordionTrigger {
 
 impl RenderOnce for AccordionTrigger {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let ring_visible = focus_visible::is_visible(window, cx);
         let theme = cx.theme();
         let s = theme.semantic();
         let focus_ring = theme.focus_ring();
@@ -346,7 +348,7 @@ impl RenderOnce for AccordionTrigger {
             .font_weight(font_weight::MEDIUM)
             .when(enabled, |t| t.hover(|s| s.underline()))
             // focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50
-            .focus_visible(move |style| {
+            .focus_ring(ring_visible, move |style| {
                 style
                     .border_color(s.ring)
                     .shadow(vec![super::ring(3., focus_ring)])

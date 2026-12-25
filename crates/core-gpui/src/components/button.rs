@@ -12,10 +12,11 @@
 //! Enter clicks a focused button, as in a browser, even inside a dialog that binds Enter
 //! itself: core-gpui unbinds Enter while a button has focus.
 //!
-//! `focus-visible:` is GPUI's `.focus_visible(..)`: the ring shows while the button has focus
-//! and the window's last input was a key. As with Chromium's `:focus-visible` on core-react's
-//! button, a click alone shows none, Tab does, and so does a key pressed while a clicked
-//! button keeps focus (Chromium counts a modifier pressed alone; GPUI doesn't).
+//! `focus-visible:` is core-gpui's own (`focus_visible`), not GPUI's `.focus_visible(..)`,
+//! which a mouse move turns off: the ring shows while the button has focus and the window's last
+//! press was a key. As with Chromium's `:focus-visible` on core-react's button, a click alone
+//! shows none, Tab does, and so does a key pressed while a clicked button keeps focus (Chromium
+//! counts a modifier pressed alone; GPUI doesn't).
 //!
 //! Where GPUI paints differently, the button resolves its colours with the form controls'
 //! helpers (see `control`): a focused button paints `background` under its fill, as GPUI
@@ -35,6 +36,7 @@ use gpui_base::StyledExt as _;
 use strum::{AsRefStr, Display, EnumIter, IntoStaticStr};
 
 use super::control::{dimmed, dimmed_shadows, on_background, shadows};
+use crate::focus_visible::{self, FocusVisible as _};
 use crate::icons::{Icon, IconName};
 use crate::theme::{ActiveTheme as _, Theme};
 
@@ -455,7 +457,8 @@ impl ButtonSize {
 const GROUP: &str = "brrritscold-core-gpui-button";
 
 impl RenderOnce for Button {
-    fn render(mut self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let ring_visible = focus_visible::is_visible(window, cx);
         let theme = cx.theme();
         let paint = self.paint(theme);
         // The caller's text colour is in `paint.text`, dimmed if disabled.
@@ -511,7 +514,7 @@ impl RenderOnce for Button {
             .whitespace_nowrap()
             .when(!paint.shadows.is_empty(), |b| b.shadow(paint.shadows))
             .when(paint.hover_underline, |b| b.hover(|s| s.underline()))
-            .focus_visible(move |s| {
+            .focus_ring(ring_visible, move |s| {
                 s.bg(focus_fill)
                     .border_color(focus_border)
                     .shadow(focus_shadows)

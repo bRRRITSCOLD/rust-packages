@@ -16,14 +16,14 @@ use std::rc::Rc;
 
 use brrritscold_core_gpui_tokens::primitive::{border_radius, space};
 use gpui::{
-    App, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
-    RenderOnce, SharedString, StyleRefinement, Styled, Window, div, prelude::FluentBuilder as _,
-    transparent_black,
+    App, ElementId, Hsla, IntoElement, ParentElement as _, Pixels, RenderOnce, SharedString,
+    StyleRefinement, Styled, Window, div, prelude::FluentBuilder as _, transparent_black,
 };
 use gpui_base::StyledExt as _;
 use strum::{AsRefStr, Display, EnumIter, IntoStaticStr};
 
 use super::control::{dimmed, dimmed_shadows, on_background, shadows};
+use crate::focus_visible::{self, FocusVisible as _};
 use crate::theme::{ActiveTheme as _, Theme};
 
 /// Penpot variant property `size`. Cases are its values in PascalCase; [`Display`] gives the
@@ -173,7 +173,8 @@ impl StateStyle {
 }
 
 impl RenderOnce for Switch {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let ring_visible = focus_visible::is_visible(window, cx);
         let theme = cx.theme();
         let mut colors = StateStyle::new(theme, self.checked);
         let mut resting = shadows(None, true);
@@ -206,7 +207,9 @@ impl RenderOnce for Switch {
             .border_color(transparent_black())
             .bg(colors.track)
             .shadow(resting)
-            .focus_visible(move |s| s.border_color(focus_border).shadow(focus_ring))
+            .focus_ring(ring_visible, move |s| {
+                s.border_color(focus_border).shadow(focus_ring)
+            })
             .when_some(self.accessibility_label, |s, label| {
                 s.accessibility_label(label)
             })
