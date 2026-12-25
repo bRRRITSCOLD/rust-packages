@@ -695,7 +695,7 @@ dependencies = [
 
 [[package]]
 name = "brrritscold-core-gpui"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "brrritscold-core-gpui-tokens",
  "gpui-base",
@@ -706,7 +706,7 @@ dependencies = [
 
 [[package]]
 name = "brrritscold-core-gpui-gallery"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "anyhow",
  "brrritscold-core-gpui",
@@ -722,7 +722,7 @@ dependencies = [
 
 [[package]]
 name = "brrritscold-core-gpui-tokens"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "gpui-pre",
 ]
@@ -7524,7 +7524,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "anyhow",
  "flate2",
