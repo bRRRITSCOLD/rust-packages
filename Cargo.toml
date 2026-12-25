@@ -28,7 +28,6 @@ gpui-sum-tree = { package = "gpui-pre-sum-tree", version = "=0.3.16" }
 anyhow = "1"
 # Calendar dates: the version gpui-base already pulls in, named by core-gpui's public API.
 jiff = { version = "1.0", default-features = false }
-thiserror = "2"
 # Variant enums: `EnumIter` for the gallery registry, kebab-case strings = Penpot values.
 strum = { version = "0.28", features = ["derive"] }
 
@@ -46,6 +45,10 @@ ureq = { version = "3.5.1", features = ["json"] }
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"
+
+[workspace.lints.cargo]
+# The GPUI pin block names every gpui-pre crate an app copies, whether this repo uses it or not.
+unused_workspace_dependencies = "allow"
 
 [workspace.lints.clippy]
 dbg_macro = "warn"
