@@ -19,12 +19,13 @@ use std::rc::Rc;
 
 use brrritscold_core_gpui_tokens::primitive::{border_radius, space};
 use gpui::{
-    AnyElement, App, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, SharedString, StyleRefinement, Styled, Window, div, prelude::FluentBuilder as _,
+    AnyElement, App, ElementId, Hsla, IntoElement, ParentElement as _, RenderOnce, SharedString,
+    StyleRefinement, Styled, Window, div, prelude::FluentBuilder as _,
 };
 use gpui_base::StyledExt as _;
 
 use super::control::{Outline, dimmed, on_background, shadows};
+use crate::focus_visible::{self, FocusVisible as _};
 use crate::theme::{ActiveTheme as _, Theme};
 
 /// A radio group, styled like core-react's `RadioGroup`: its children stacked 12px apart.
@@ -161,7 +162,8 @@ impl ItemStyle {
 }
 
 impl RenderOnce for RadioGroupItem {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let ring_visible = focus_visible::is_visible(window, cx);
         let theme = cx.theme();
         let mut item = ItemStyle::new(theme, self.checked);
         if self.disabled {
@@ -196,7 +198,7 @@ impl RenderOnce for RadioGroupItem {
             .border_color(item.border)
             .bg(item.fill)
             .when_some(focus, |r, (border, shadow)| {
-                r.focus_visible(move |s| s.border_color(border).shadow(shadow))
+                r.focus_ring(ring_visible, move |s| s.border_color(border).shadow(shadow))
             })
             .when_some(self.accessibility_label, |r, label| {
                 r.accessibility_label(label)
