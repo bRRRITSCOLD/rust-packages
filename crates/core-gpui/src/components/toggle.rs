@@ -21,6 +21,7 @@ use gpui_base::StyledExt as _;
 use strum::{AsRefStr, Display, EnumIter, IntoStaticStr};
 
 use super::control::{dimmed, dimmed_shadows, shadows};
+use crate::focus_visible::{self, FocusVisible as _};
 use crate::icons::{Icon, IconName};
 use crate::theme::ActiveTheme as _;
 
@@ -200,7 +201,8 @@ impl Toggle {
 }
 
 impl RenderOnce for Toggle {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let ring_visible = focus_visible::is_visible(window, cx);
         let theme = cx.theme();
         let s = theme.semantic();
         let z = self.size.style();
@@ -283,7 +285,9 @@ impl RenderOnce for Toggle {
             .when(enabled, |t| {
                 t.hover(move |h| h.bg(muted).text_color(foreground))
             })
-            .focus_visible(move |f| f.bg(fill).border_color(focus_border).shadow(focus_ring))
+            .focus_ring(ring_visible, move |f| {
+                f.bg(fill).border_color(focus_border).shadow(focus_ring)
+            })
             .when_some(self.accessibility_label, |t, label| {
                 t.accessibility_label(label)
             })

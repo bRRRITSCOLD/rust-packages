@@ -15,12 +15,13 @@ use std::rc::Rc;
 
 use brrritscold_core_gpui_tokens::primitive::space;
 use gpui::{
-    App, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
-    SharedString, StyleRefinement, Styled, Window, prelude::FluentBuilder as _, px,
+    App, ElementId, Hsla, IntoElement, ParentElement as _, RenderOnce, SharedString,
+    StyleRefinement, Styled, Window, prelude::FluentBuilder as _, px,
 };
 use gpui_base::StyledExt as _;
 
 use super::control::{Outline, dimmed, dimmed_shadows, on_background, shadows};
+use crate::focus_visible::{self, FocusVisible as _};
 use crate::icons::{Icon, IconName};
 use crate::theme::{ActiveTheme as _, Theme};
 
@@ -187,7 +188,8 @@ impl Checkbox {
 }
 
 impl RenderOnce for Checkbox {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let ring_visible = focus_visible::is_visible(window, cx);
         let theme = cx.theme();
         let b = self.box_style(theme);
         let mut resting = shadows(b.outline.ring, true);
@@ -222,7 +224,7 @@ impl RenderOnce for Checkbox {
             .text_color(b.text)
             .shadow(resting)
             .when_some(focus, |c, (border, shadow)| {
-                c.focus_visible(move |s| s.border_color(border).shadow(shadow))
+                c.focus_ring(ring_visible, move |s| s.border_color(border).shadow(shadow))
             })
             .when_some(self.accessibility_label, |c, label| {
                 c.accessibility_label(label)

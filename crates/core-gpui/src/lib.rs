@@ -28,6 +28,7 @@
 //! ```
 
 pub mod components;
+mod focus_visible;
 mod fonts;
 pub mod icons;
 mod root;
@@ -134,6 +135,7 @@ pub fn init(cx: &mut App) {
     fonts::register(cx);
     theme::init(cx);
     root::register(cx);
+    focus_visible::register(cx);
     components::toast::register(cx);
     components::dropdown_menu::popup_menu::init(cx);
     components::button::init(cx);

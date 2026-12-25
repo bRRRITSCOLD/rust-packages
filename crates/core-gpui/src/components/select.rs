@@ -30,6 +30,7 @@ use gpui_base::actions::{Cancel, Confirm, SelectDown, SelectUp};
 use strum::{AsRefStr, Display, EnumIter, IntoStaticStr};
 
 use super::control::{Outline, dimmed, dimmed_shadows, on_background, shadows};
+use crate::focus_visible;
 use crate::icons::{Icon, IconName};
 use crate::theme::{ActiveTheme as _, Theme};
 
@@ -223,7 +224,8 @@ impl RenderOnce for Select {
             }
         };
 
-        let focus_visible = trigger_focus.is_focused(window) && window.last_input_was_keyboard();
+        let focus_visible =
+            trigger_focus.is_focused(window) && focus_visible::is_visible(window, cx);
         let trigger = gpui_base::Select::new("select-trigger")
             .open(open)
             .disabled(disabled)

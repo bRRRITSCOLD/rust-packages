@@ -31,6 +31,7 @@ use gpui::{
 use gpui_base::StyledExt as _;
 use strum::{AsRefStr, Display, EnumIter, IntoStaticStr};
 
+use crate::focus_visible::{self, FocusVisible as _};
 use crate::theme::{ActiveTheme as _, Theme};
 
 /// Penpot variant property `orientation` of `Tabs`. Cases are its values in PascalCase;
@@ -419,7 +420,8 @@ impl TabsTrigger {
 }
 
 impl RenderOnce for TabsTrigger {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let ring_visible = focus_visible::is_visible(window, cx);
         let theme = cx.theme();
         let s = theme.semantic();
         let focus_ring = theme.focus_ring();
@@ -485,7 +487,7 @@ impl RenderOnce for TabsTrigger {
                 tab.hover(move |style| style.text_color(foreground))
             })
             // focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50
-            .focus_visible(move |style| {
+            .focus_ring(ring_visible, move |style| {
                 style
                     .border_color(s.ring)
                     .shadow(vec![super::ring(3., focus_ring)])

@@ -30,6 +30,7 @@ use gpui::{
 use gpui_base::StyledExt as _;
 
 use crate::components::separator::Separator;
+use crate::focus_visible::{self, FocusVisible as _};
 use crate::icons::{Icon, IconName};
 use crate::theme::{ActiveTheme as _, Theme};
 
@@ -415,7 +416,8 @@ impl SidebarMenuButton {
 }
 
 impl RenderOnce for SidebarMenuButton {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let ring_visible = focus_visible::is_visible(window, cx);
         let theme = cx.theme();
         let s = theme.semantic();
         let paint = self.paint(theme);
@@ -440,7 +442,9 @@ impl RenderOnce for SidebarMenuButton {
             .text_color(paint.text)
             .when_some(paint.fill, |b, fill| b.bg(fill))
             // focus-visible:ring-2
-            .focus_visible(move |style| style.bg(focus_fill).shadow(vec![ring]))
+            .focus_ring(ring_visible, move |style| {
+                style.bg(focus_fill).shadow(vec![ring])
+            })
             .hover(move |style| style.bg(paint.hover_fill).text_color(paint.hover_text))
             .when_some(self.on_click, |b, on_click| {
                 b.on_click(move |event, window, cx| on_click(event, window, cx))
