@@ -113,7 +113,7 @@ pub use components::tabs::{
 };
 pub use components::textarea::{Textarea, TextareaState};
 pub use components::toast::{
-    Toast, ToastAction, ToastClose, ToastDescription, ToastExt, ToastTitle, ToastType,
+    Toast, ToastAction, ToastClose, ToastDescription, ToastExt, ToastId, ToastTitle, ToastType,
 };
 pub use components::toggle::{Toggle, ToggleSize, ToggleVariant};
 pub use components::toggle_group::{

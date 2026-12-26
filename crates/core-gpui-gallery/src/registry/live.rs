@@ -129,7 +129,7 @@ pub fn live(name: &str) -> Option<AnyElement> {
                             .description(ToastDescription::new("It has moved to the archive."))
                             .action(ToastAction::new("Undo")),
                         cx,
-                    )
+                    );
                 })
                 .into_any_element()
         })),
