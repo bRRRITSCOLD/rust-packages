@@ -21,6 +21,27 @@
 //! # }
 //! ```
 //!
+//! As in Base UI, an action leaves its toast up; [`ToastExt::close_toast`] closes it:
+//!
+//! ```no_run
+//! use std::{cell::Cell, rc::Rc};
+//!
+//! use brrritscold_core_gpui::{Toast, ToastAction, ToastExt as _, ToastTitle};
+//! # fn archived(window: &mut gpui::Window, cx: &mut gpui::App) {
+//! let id = Rc::new(Cell::new(None));
+//! let undo = ToastAction::new("Undo").on_click({
+//!     let id = id.clone();
+//!     move |_, window, cx| {
+//!         if let Some(id) = id.get() {
+//!             window.close_toast(id, cx);
+//!         }
+//!     }
+//! });
+//! let toast = Toast::new().title(ToastTitle::new("Archived")).action(undo);
+//! id.set(Some(window.push_toast(toast, cx)));
+//! # }
+//! ```
+//!
 //! Not mirrored: the enter and exit slides and swipe-to-dismiss.
 
 use std::rc::Rc;
@@ -28,9 +49,9 @@ use std::time::Duration;
 
 use brrritscold_core_gpui_tokens::primitive::{font_size, font_weight, shadow, size, space};
 use gpui::{
-    Anchor, App, ClickEvent, Context, ElementId, Empty, FocusHandle, InteractiveElement as _,
-    IntoElement, ParentElement as _, Render, RenderOnce, SharedString, StyleRefinement, Styled,
-    Task, Window, deferred, div, prelude::FluentBuilder as _,
+    Anchor, App, ClickEvent, Context, ElementId, Empty, Entity, FocusHandle,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, RenderOnce, SharedString,
+    StyleRefinement, Styled, Task, Window, deferred, div, prelude::FluentBuilder as _,
 };
 use gpui_base::{
     RootPlugin, StyledExt as _, ToastManager, ToastMotion, ToastOptions, ToastStack,
@@ -337,20 +358,34 @@ impl RenderOnce for ToastClose {
 
 impl_styled!(Toast, ToastTitle, ToastDescription);
 
-/// Adds toasts to a window's stack.
+/// Names a toast in the stack of the window it was pushed to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ToastId(u64);
+
+/// Adds toasts to a window's stack, and closes them. The window's root must be a
+/// [`crate::Root`] (as [`crate::init`] expects of every window).
 pub trait ToastExt {
-    /// Shows `toast` at the bottom-right of this window, newest in front. The window's root
-    /// must be a [`crate::Root`] (as [`crate::init`] expects of every window).
-    fn push_toast(&mut self, toast: Toast, cx: &mut App);
+    /// Shows `toast` at the bottom-right of this window, newest in front.
+    fn push_toast(&mut self, toast: Toast, cx: &mut App) -> ToastId;
+
+    /// Closes the toast `id` names, as its close button does. One already gone stays gone.
+    fn close_toast(&mut self, id: ToastId, cx: &mut App);
 }
 
 impl ToastExt for Window {
-    fn push_toast(&mut self, toast: Toast, cx: &mut App) {
-        let plugin = gpui_base::Root::read(self, cx)
-            .plugin::<ToastPlugin>()
-            .expect("core_gpui::init registers the toast plugin before the window opens");
-        plugin.update(cx, |plugin, cx| plugin.push(toast, self, cx));
+    fn push_toast(&mut self, toast: Toast, cx: &mut App) -> ToastId {
+        plugin(self, cx).update(cx, |plugin, cx| plugin.push(toast, self, cx))
     }
+
+    fn close_toast(&mut self, id: ToastId, cx: &mut App) {
+        plugin(self, cx).update(cx, |plugin, cx| plugin.dismiss(id, cx));
+    }
+}
+
+fn plugin(window: &Window, cx: &App) -> Entity<ToastPlugin> {
+    gpui_base::Root::read(window, cx)
+        .plugin::<ToastPlugin>()
+        .expect("core_gpui::init registers the toast plugin before the window opens")
 }
 
 pub(crate) fn register(cx: &mut App) {
@@ -362,7 +397,7 @@ const TICK: Duration = Duration::from_millis(50);
 
 /// The window's toast stack: a `gpui-base` root plugin over the window's content.
 pub(crate) struct ToastPlugin {
-    manager: ToastManager<u64, Toast>,
+    manager: ToastManager<ToastId, Toast>,
     stack: ToastStackState,
     focus: FocusHandle,
     next_id: u64,
@@ -391,8 +426,8 @@ impl ToastPlugin {
         }
     }
 
-    fn push(&mut self, toast: Toast, window: &mut Window, cx: &mut Context<Self>) {
-        let id = self.next_id;
+    fn push(&mut self, toast: Toast, window: &mut Window, cx: &mut Context<Self>) -> ToastId {
+        let id = ToastId(self.next_id);
         self.next_id += 1;
         let options = ToastOptions {
             timeout: toast.timeout,
@@ -413,6 +448,7 @@ impl ToastPlugin {
             }));
         }
         cx.notify();
+        id
     }
 
     /// Moves the toasts' clock on; returns whether any are left to keep it going.
@@ -429,7 +465,7 @@ impl ToastPlugin {
         running
     }
 
-    fn dismiss(&mut self, id: u64, cx: &mut Context<Self>) {
+    fn dismiss(&mut self, id: ToastId, cx: &mut Context<Self>) {
         let now = cx.background_executor().now();
         if self.manager.dismiss(&id, now) {
             cx.notify();
@@ -446,7 +482,7 @@ impl Render for ToastPlugin {
         if self.manager.is_empty() {
             return Empty.into_any_element();
         }
-        let toasts: Vec<(u64, Toast, gpui_base::ToastTransitionStatus)> = self
+        let toasts: Vec<(ToastId, Toast, gpui_base::ToastTransitionStatus)> = self
             .manager
             .iter()
             .map(|(id, toast, status)| (*id, toast.clone(), status))
@@ -458,14 +494,14 @@ impl Render for ToastPlugin {
                 .focus_handle(self.focus.clone()),
             |stack, (id, toast, status)| {
                 let dismiss = cx.listener(move |this, _: &ClickEvent, _, cx| this.dismiss(id, cx));
-                let item = gpui_base::Toast::new(ElementId::Integer(id))
+                let item = gpui_base::Toast::new(ElementId::Integer(id.0))
                     .transition_status(status)
                     // An ending toast fades while it waits to unmount.
                     .when(status == gpui_base::ToastTransitionStatus::Ending, |t| {
                         t.opacity(0.)
                     })
                     .child(toast.on_close(dismiss));
-                stack.item(ElementId::Integer(id), item)
+                stack.item(ElementId::Integer(id.0), item)
             },
         );
         // ToastViewport: pointer-events-none fixed right-4 bottom-4 w-full max-w-sm. Sonner's
@@ -645,6 +681,55 @@ mod tests {
             );
             cx.simulate_click(action, Modifiers::default());
             assert_eq!(undone.get(), 1);
+            wait(cx, motion().exit_duration + TICK);
+            assert!(showing(cx), "an action leaves its toast up, as in Base UI");
+        }
+    }
+
+    mod close_toast {
+        use super::*;
+
+        fn push(toast: Toast, cx: &mut VisualTestContext) -> ToastId {
+            let id = cx.update(|window, cx| window.push_toast(toast.timeout(None), cx));
+            wait(cx, motion().duration);
+            id
+        }
+
+        fn close(id: ToastId, cx: &mut VisualTestContext) {
+            cx.update(|window, cx| window.close_toast(id, cx));
+            wait(cx, motion().exit_duration + TICK);
+        }
+
+        fn left(cx: &mut VisualTestContext) -> Vec<ToastId> {
+            cx.update(|window, cx| {
+                let stack = plugin(window, cx).read(cx);
+                stack.manager.iter().map(|(id, ..)| *id).collect()
+            })
+        }
+
+        #[gpui::test]
+        fn should_close_only_the_one_it_names(cx: &mut TestAppContext) {
+            let cx = window(cx);
+            let (first, second) = (push(event_created(), cx), push(event_created(), cx));
+            assert_ne!(first, second);
+
+            close(first, cx);
+            assert_eq!(left(cx), [second]);
+
+            close(second, cx);
+            assert!(!showing(cx));
+        }
+
+        #[gpui::test]
+        fn should_change_nothing_once_it_is_gone(cx: &mut TestAppContext) {
+            let cx = window(cx);
+            let gone = push(event_created(), cx);
+            close(gone, cx);
+            let other = push(event_created(), cx);
+
+            close(gone, cx);
+
+            assert_eq!(left(cx), [other]);
         }
     }
 }
