@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/bRRRITSCOLD/rust-packages/compare/v0.2.3...v0.3.0) - 2026-12-26
+
+**GPUI pin:** gpui-kit 0.13.0 (`gpui-base = "=0.13.0"`, `gpui = { package = "gpui-pre", version = "=0.3.16" }` and its `gpui-pre-*` siblings at `=0.3.16`). Apps copy these lines next to the `v0.3.0` tag.
+
+**core-react pin:** 1.8.0 (tokens, library snapshot, Lucide 1.68.0, drift checker design-core-node 0.1.3 + design-core-js 0.2.0).
+
+### Added
+
+- *(gpui)* [**breaking**] let an app close a toast ([#90](https://github.com/bRRRITSCOLD/rust-packages/pull/90))
+
 ## [0.2.3](https://github.com/bRRRITSCOLD/rust-packages/compare/v0.2.2...v0.2.3) - 2026-12-25
 
 **GPUI pin:** gpui-kit 0.13.0 (`gpui-base = "=0.13.0"`, `gpui = { package = "gpui-pre", version = "=0.3.16" }` and its `gpui-pre-*` siblings at `=0.3.16`). Apps copy these lines next to the `v0.2.3` tag.
